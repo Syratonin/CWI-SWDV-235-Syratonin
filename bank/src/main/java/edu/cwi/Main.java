@@ -2,8 +2,12 @@ package edu.cwi;
 
 import edu.cwi.TransactionController;
 import io.javalin.Javalin;
+import io.javalin.http.UnauthorizedResponse;
 import io.javalin.http.staticfiles.Location;
 import static io.javalin.apibuilder.ApiBuilder.*;
+
+import java.util.List;
+
 import io.javalin.rendering.template.JavalinJte;
 
 public class Main {
@@ -12,20 +16,42 @@ public class Main {
 
             config.fileRenderer(new JavalinJte());
 
+            config.routes.beforeMatched(ctx -> {
+
+                if (ctx.routeRoles().isEmpty()) {
+                    return;
+                }
+
+                String role = ctx.cookieStore().get("user-role");
+
+                if (role == null) {
+                    throw new UnauthorizedResponse();
+                }
+
+                AppRole appRole = AppRole.valueOf(role);
+
+                if (!ctx.routeRoles().contains(appRole)) {
+                    throw new UnauthorizedResponse();
+                }
+            });
+
             config.staticFiles.add("/public", Location.CLASSPATH);
 
-            config.routes.post("/account", ctx -> {
-                ctx.redirect("account.html");
-            });
-
-            config.routes.get("/logout", ctx -> {
-                ctx.redirect("/");
-            });
-
             config.routes.apiBuilder(() -> {
-                crud("transactions/{id}", new TransactionController());
-            });
 
+                get("/", ctx -> ctx.render("jte/loginPage.jte"));
+
+                post("/login", AuthController::authenticate);
+
+                post("/logout", AuthController::logout);
+
+                path("/account", List.of(AppRole.CUSTOMER), () -> {
+                    get(AuthController::renderAccount);
+                });
+
+                crud("transactions/{id}", new TransactionController());
+
+            });
         });
         app.start(7070);
     }

@@ -11,3 +11,7 @@
     account = @`@template.jte.userAccount(account.name(), account.formatBalance())`,
     detail = @`@template.jte.transactionsList(account.transactions())`
 )
+
+<form action="/logout" method="post">
+    <button type="submit">Logout</button>
+</form>
