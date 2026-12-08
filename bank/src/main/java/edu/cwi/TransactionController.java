@@ -3,8 +3,18 @@ package edu.cwi;
 import io.javalin.apibuilder.CrudHandler;
 import io.javalin.http.Context;
 import java.util.concurrent.ConcurrentHashMap;
+
+import org.apache.ibatis.session.SqlSession;
+
+import edu.cwi.data.Account;
+import edu.cwi.data.AccountMapper;
+import edu.cwi.data.MyBatisConfig;
+
+import java.math.BigDecimal;
 import java.util.Map;
 import static j2html.TagCreator.*;
+import edu.cwi.data.Transaction;
+import edu.cwi.data.TransactionMapper;
 
 public class TransactionController implements CrudHandler {
 
@@ -75,13 +85,48 @@ public class TransactionController implements CrudHandler {
     @Override
     public void create(Context ctx) {
 
-        String body = ctx.body();
-        String id = String.valueOf(transactions.size() + 1);
+        int userId = ctx.cookieStore().get("user-id");
 
-        transactions.put(id, body);
+        int accountId = Integer.parseInt(ctx.formParam("accountId"));
 
-        getAll(ctx);
-        // Use ctx to render all transactions html
+        String transactionType = ctx.formParam("transactionType");
+        String amount = ctx.formParam("amount");
+        String description = ctx.formParam("description");
+
+        if (transactionType == null || transactionType.isBlank()
+                || amount == null || amount.isBlank()
+                || description == null || description.isBlank()) {
+
+            ctx.status(400).result("Please complete all transaction fields.");
+            return;
+        }
+
+        try (SqlSession session = MyBatisConfig.getSqlSessionFactory().openSession()) {
+
+            AccountMapper accountMapper = session.getMapper(AccountMapper.class);
+
+            TransactionMapper transactionMapper = session.getMapper(TransactionMapper.class);
+
+            Account account = accountMapper.getById(accountId);
+
+            if (account == null || account.getUserId() != userId) {
+                ctx.status(404).result("Account not found");
+                return;
+            }
+
+            Transaction transaction = new Transaction();
+
+            transaction.setAccountId(accountId);
+            transaction.setTransactionType(transactionType);
+            transaction.setAmount(new BigDecimal(amount));
+            transaction.setDescription(description);
+
+            transactionMapper.insert(transaction);
+
+            session.commit();
+        }
+
+        ctx.redirect("/account/" + accountId);
     }
 
     @Override

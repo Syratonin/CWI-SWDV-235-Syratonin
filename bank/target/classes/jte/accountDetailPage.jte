@@ -51,6 +51,66 @@
 
         </div>
 
+        <h3>Create Transaction</h3>
+
+            <form action="/transactions" method="post">
+
+                <input
+                    type="hidden"
+                    name="accountId"
+                    value="${account.getId()}"
+                >
+
+                <div>
+                    <label for="transactionType">
+                        Transaction Type
+                    </label>
+
+                    <select
+                        id="transactionType"
+                        name="transactionType"
+                        required
+                    >
+                        <option value="DEPOSIT">Deposit</option>
+                        <option value="WITHDRAWAL">Withdrawal</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="amount">
+                        Amount
+                    </label>
+
+                    <input
+                        type="number"
+                        id="amount"
+                        name="amount"
+                        min="0.01"
+                        step="0.01"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label for="description">
+                        Description
+                    </label>
+
+                    <input
+                        type="text"
+                        id="description"
+                        name="description"
+                        required
+                    >
+                </div>
+
+                <button type="submit">
+                    Submit Transaction
+                </button>
+
+            </form>
+
+
         <div>
 
             <h3>Transaction History</h3>
