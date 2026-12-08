@@ -51,6 +51,8 @@ public class Main {
 
                 crud("transactions/{id}", new TransactionController());
 
+                crud("users/{id}", new UsersController());
+
             });
         });
         app.start(7070);

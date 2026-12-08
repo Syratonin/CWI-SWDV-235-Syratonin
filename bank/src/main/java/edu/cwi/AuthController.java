@@ -1,7 +1,7 @@
 package edu.cwi;
 
 import io.javalin.http.Context;
-
+import edu.cwi.data.User;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
@@ -47,19 +47,20 @@ public class AuthController {
 
     public static void authenticate(Context ctx) {
 
+        UsersController usersController = new UsersController();
+
         String username = ctx.formParam("username");
         String password = ctx.formParam("password");
 
-        Pair credentials = new Pair(username, password);
-        UserAccount user = userMap.get(credentials);
+        User user = usersController.authenticateUser(ctx, username, password);
 
         if (user != null) {
-            ctx.cookieStore().set("user-id", user.id());
-            ctx.cookieStore().set("user-role", user.role());
+            ctx.cookieStore().set("user-id", user.getId());
+            ctx.cookieStore().set("user-role", user.getRole());
             ctx.redirect("/account");
         } else {
             ctx.cookieStore().clear();
-            ctx.redirect("/");
+            ctx.redirect("/unauthorized.html");
         }
     }
 
