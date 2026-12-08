@@ -45,8 +45,11 @@ public class Main {
 
                 post("/logout", AuthController::logout);
 
-                path("/account", List.of(AppRole.CUSTOMER), () -> {
-                    get(AuthController::renderAccount);
+                path("/", List.of(AppRole.CUSTOMER), () -> {
+
+                    get("/accounts", AuthController::renderAccounts);
+
+                    get("/account/{id}", AuthController::renderAccountDetail);
                 });
 
                 crud("transactions/{id}", new TransactionController());

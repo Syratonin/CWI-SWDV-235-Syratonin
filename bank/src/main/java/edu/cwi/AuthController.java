@@ -1,12 +1,21 @@
 package edu.cwi;
 
 import io.javalin.http.Context;
+import edu.cwi.data.Account;
+import edu.cwi.data.AccountMapper;
+import edu.cwi.data.MyBatisConfig;
 import edu.cwi.data.User;
+import edu.cwi.data.UserMapper;
+import edu.cwi.data.Transaction;
+import edu.cwi.data.TransactionMapper;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+
+import org.apache.ibatis.session.SqlSession;
 
 public class AuthController {
 
@@ -57,23 +66,68 @@ public class AuthController {
         if (user != null) {
             ctx.cookieStore().set("user-id", user.getId());
             ctx.cookieStore().set("user-role", user.getRole());
-            ctx.redirect("/account");
+            ctx.redirect("/accounts");
         } else {
             ctx.cookieStore().clear();
             ctx.redirect("/unauthorized.html");
         }
     }
 
-    public static void renderAccount(Context ctx) {
+    public static void renderAccounts(Context ctx) {
 
-        String userId = ctx.cookieStore().get("user-id");
+        int id = ctx.cookieStore().get("user-id");
 
-        UserAccount account = AuthController.getUser(userId)
-                .orElseThrow();
+        try (SqlSession session = MyBatisConfig.getSqlSessionFactory().openSession()) {
 
-        ctx.render("jte/accountPage.jte", Map.of(
-                "title", "My Bank Account",
-                "account", account));
+            UserMapper userMapper = session.getMapper(UserMapper.class);
+
+            AccountMapper accountMapper = session.getMapper(AccountMapper.class);
+
+            User user = userMapper.getById(id);
+
+            List<Account> accounts = accountMapper.getByUserId(id);
+
+            ctx.render("jte/accountsPage.jte", Map.of(
+                    "title", "My Accounts",
+                    "user", user,
+                    "accounts", accounts));
+        }
+    }
+
+    public static void renderAccountDetail(Context ctx) {
+
+        int id = ctx.cookieStore().get("user-id");
+
+        String accountId = ctx.pathParam("id");
+
+        int accountNumber = Integer.parseInt(accountId);
+
+        try (SqlSession session = MyBatisConfig.getSqlSessionFactory().openSession()) {
+
+            UserMapper userMapper = session.getMapper(UserMapper.class);
+
+            AccountMapper accountMapper = session.getMapper(AccountMapper.class);
+
+            TransactionMapper transactionMapper = session.getMapper(TransactionMapper.class);
+
+            User user = userMapper.getById(id);
+
+            Account account = accountMapper.getById(accountNumber);
+
+            if (account == null || account.getUserId() != id) {
+                ctx.status(404).result("Account not found");
+                return;
+            }
+
+            List<Transaction> transactions = transactionMapper.getByAccountId(accountNumber);
+
+            // Display the account detail page
+            ctx.render("jte/accountDetailPage.jte", Map.of(
+                    "title", "Account Details",
+                    "user", user,
+                    "account", account,
+                    "transactions", transactions));
+        }
     }
 
     public static void logout(Context ctx) {
